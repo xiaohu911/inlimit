@@ -10,7 +10,9 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh)
 ```
 
-弹出菜单：`1` 安装（自定义端口和上限）／`2` 改上限／`3` 查看状态／`4` 卸载恢复／`0` 退出。
+弹出菜单：`1` 安装 / 覆盖设置（手动输入端口和上限）／`2` 查看状态／`3` 卸载恢复／`0` 退出。
+
+没有单独的改上限选项：要改端口或上限，直接重跑原脚本选 `1`，手动输入新的端口和上限，确定后直接覆盖旧设置。只限一个端口，例如先限 100 端口、再重跑选 200 端口，最终只限 200，100 的限制会被覆盖掉。
 
 ## 一键安装（不进菜单）
 
@@ -19,13 +21,13 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlim
 bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) install 31402 8
 ```
 
-## 改上限
+## 改端口或上限
+
+没有改上限命令。重跑一键运行命令，选 `1`，手动输入新端口和新上限（上限填 64 以内的数，例如 8、12、16），直接覆盖旧设置：
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) set 12
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh)
 ```
-
-改完 2 秒内自动生效，不用重启服务。`12` 可自定义修改为 64 以内的数（例如 `set 8`、`set 16`）。
 
 ## 查看状态
 
@@ -50,7 +52,6 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlim
 ```bash
 sudo bash inlimit.sh              # 菜单
 sudo bash inlimit.sh install 31402 8
-sudo bash inlimit.sh set 12
 sudo bash inlimit.sh status
 sudo bash inlimit.sh uninstall
 ```
@@ -65,4 +66,4 @@ sudo bash inlimit.sh uninstall
 
 ## 验证
 
-2026-12-31 试验田实测：端口 39998 上限 3，前 3 条连上、后 3 条立即被拒、回环仍可连；`set` 改 5 生效；菜单 4 卸载恢复后服务／nft 表／配置全删干净。
+2026-12-31 试验田实测（限流原理）：端口 39998 上限 3，前 3 条连上、后 3 条立即被拒、回环仍可连；卸载恢复后服务／nft 表／配置全删干净。菜单已去掉改上限选项，改端口或上限重跑选 1 手动输入覆盖。

@@ -3,8 +3,7 @@
 # 原理：守卫每2秒数目标端口已建立连接(ESTAB)，满上限就用 nftables
 #       拒绝新连接(回 RST，不黑洞)，低于上限自动放行。回环探针白名单。
 # 用法：
-#   sudo bash inlimit.sh install [端口] [上限]   # 默认 31402 / 8
-#   sudo bash inlimit.sh set [上限]              # 改上限，立即生效
+#   sudo bash inlimit.sh install [端口] [上限]   # 默认 31402 / 8；改端口或上限就重跑手动输入，直接覆盖旧设置（只限一个端口）
 #   sudo bash inlimit.sh status                  # 看状态
 #   sudo bash inlimit.sh uninstall               # 卸载干净
 set -euo pipefail
@@ -87,17 +86,15 @@ chmod +x "$GUARD"
 
 if [ $# -eq 0 ]; then
   echo "=== 入站连接数限制 ==="
-  echo "1) 安装（自定义端口和上限）"
-  echo "2) 改上限"
-  echo "3) 查看状态"
-  echo "4) 卸载恢复（删服务、规则、配置，恢复原样）"
+  echo "1) 安装 / 覆盖设置（手动输入端口和上限；改端口或上限就重跑选这一项）"
+  echo "2) 查看状态"
+  echo "3) 卸载恢复（删服务、规则、配置，恢复原样）"
   echo "0) 退出"
   read -rp "选一个: " choice
   case "$choice" in
-    1) read -rp "端口 [31402]: " p; read -rp "上限 [8]: " l; exec bash "$0" install "${p:-31402}" "${l:-8}";;
-    2) read -rp "新上限: " l; exec bash "$0" set "$l";;
-    3) exec bash "$0" status;;
-    4) read -rp "确认卸载恢复？输入 y: " y; [ "$y" = y ] && exec bash "$0" uninstall || echo "已取消"; exit 0;;
+    1) read -rp "端口 [31402]: " p; read -rp "上限（64以内）[8]: " l; exec bash "$0" install "${p:-31402}" "${l:-8}";;
+    2) exec bash "$0" status;;
+    3) read -rp "确认卸载恢复？输入 y: " y; [ "$y" = y ] && exec bash "$0" uninstall || echo "已取消"; exit 0;;
     *) exit 0;;
   esac
 fi
@@ -107,7 +104,7 @@ install)
   need_root "$@"
   PORT="${2:-31402}"; LIMIT="${3:-8}"
   valid_num "$PORT" && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || { echo "端口不对：$PORT"; exit 1; }
-  valid_num "$LIMIT" && [ "$LIMIT" -ge 1 ] || { echo "上限不对：$LIMIT"; exit 1; }
+  valid_num "$LIMIT" && [ "$LIMIT" -ge 1 ] && [ "$LIMIT" -le 64 ] || { echo "上限不对：$LIMIT（填 64 以内的正整数）"; exit 1; }
   command -v nft >/dev/null || { echo "缺 nftables，先装：apt install -y nftables 或 yum install -y nftables"; exit 1; }
   command -v python3 >/dev/null || { echo "缺 python3，先装 python3"; exit 1; }
   printf 'PORT=%s\nLIMIT=%s\n' "$PORT" "$LIMIT" > "$CONF"
@@ -124,19 +121,12 @@ RestartSec=3
 WantedBy=multi-user.target
 EOF
   systemctl daemon-reload
-  systemctl enable --now inlimit-guard >/dev/null
+  systemctl enable inlimit-guard >/dev/null
+  nft delete table inet inlimit 2>/dev/null || true
+  systemctl restart inlimit-guard
   sleep 3
-  echo "已安装：端口 $PORT 上限 $LIMIT（回环探针白名单，超限新连接回 RST）"
+  echo "已安装（覆盖旧设置，只限一个端口）：端口 $PORT 上限 $LIMIT（回环探针白名单，超限新连接回 RST）"
   systemctl is-active inlimit-guard
-  ;;
-set)
-  need_root "$@"
-  LIMIT="${2:-}"
-  valid_num "$LIMIT" && [ "$LIMIT" -ge 1 ] || { echo "用法：sudo bash $0 set 上限（正整数）"; exit 1; }
-  [ -f "$CONF" ] || { echo "还没安装，先 install"; exit 1; }
-  PORT=$(sed -n 's/^PORT=//p' "$CONF")
-  printf 'PORT=%s\nLIMIT=%s\n' "$PORT" "$LIMIT" > "$CONF"
-  echo "上限已改 $LIMIT，守卫2秒内自动生效（不用重启）"
   ;;
 status)
   if [ -f "$CONF" ]; then cat "$CONF"; else echo "未安装"; exit 0; fi
@@ -155,7 +145,7 @@ uninstall)
   echo "已卸载干净（服务、nft 表、配置全删）"
   ;;
 *)
-  echo "用法：sudo bash $0 install [端口] [上限] | set 上限 | status | uninstall"
+  echo "用法：sudo bash $0 install [端口] [上限] | status | uninstall（改端口或上限：重跑选1手动输入，直接覆盖）"
   exit 1
   ;;
 esac
