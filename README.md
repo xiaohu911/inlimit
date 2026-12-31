@@ -1,0 +1,68 @@
+# 通用服务器入站连接数限制（inlimit）
+
+只在服务器一侧限制即可，客户端不用改。限制某个 TCP 端口同时已建立的外部连接数，超限新连接回 RST（不黑洞，被拒的去连别人），低于上限自动放行。回环探针白名单，不误伤本机端口检查。
+
+## 一键运行（直接运行，菜单版）
+
+在服务器上以 root 运行，整段复制一条命令：
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh)
+```
+
+弹出菜单：`1` 安装（自定义端口和上限）／`2` 改上限／`3` 查看状态／`4` 卸载恢复／`0` 退出。
+
+## 一键安装（不进菜单）
+
+```bash
+# 安装：端口 31402，上限 8（按需改数字）
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) install 31402 8
+```
+
+## 改上限
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) set 12
+```
+
+改完 2 秒内自动生效，不用重启服务。`12` 可自定义修改为 64 以内的数（例如 `set 8`、`set 16`）。
+
+## 查看状态
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) status
+```
+
+显示配置、守卫服务状态、当前外部已建立连接数／上限、nft 规则表。
+
+## 卸载恢复
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) uninstall
+```
+
+删守卫服务、nft 表、配置文件，恢复原样。
+
+## 本地运行
+
+把 `inlimit.sh` 上传到服务器任意目录后：
+
+```bash
+sudo bash inlimit.sh              # 菜单
+sudo bash inlimit.sh install 31402 8
+sudo bash inlimit.sh set 12
+sudo bash inlimit.sh status
+sudo bash inlimit.sh uninstall
+```
+
+## 原理与注意
+
+- 守卫每 2 秒数目标端口已建立连接（ESTAB），满上限用 nftables 拒绝新连接，低于上限自动放行。
+- 存量连接不清零：上限调低后等自然断开收敛；要立即生效需重启被限服务清存量。
+- 依赖：`nftables`、`python3`、`systemd`。缺 nftables 时脚本会提示安装命令。
+- 仅供交流学习使用，请遵守当地法律法规，使用后果自行承担。
+- 交流群：https://t.me/pinode0
+
+## 验证
+
+2026-12-31 试验田实测：端口 39998 上限 3，前 3 条连上、后 3 条立即被拒、回环仍可连；`set` 改 5 生效；菜单 4 卸载恢复后服务／nft 表／配置全删干净。
