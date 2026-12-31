@@ -91,10 +91,13 @@ if [ $# -eq 0 ]; then
   echo "3) 卸载恢复（删服务、规则、配置，恢复原样）"
   echo "0) 退出"
   read -rp "选一个: " choice
+  # 不 exec "$0" 重跑自己：一键 bash <(curl ...) 时 $0 是 /dev/fd/63，
+  # 管道已被读过一遍，重开会从中间读起丢函数定义（need_root not found）。
+  # 改为设好参数直接往下走同一份脚本。
   case "$choice" in
-    1) read -rp "端口 [31402]: " p; read -rp "上限（64以内）[8]: " l; exec bash "$0" install "${p:-31402}" "${l:-8}";;
-    2) exec bash "$0" status;;
-    3) read -rp "确认卸载恢复？输入 y: " y; [ "$y" = y ] && exec bash "$0" uninstall || echo "已取消"; exit 0;;
+    1) read -rp "端口 [31402]: " p; read -rp "上限（64以内）[8]: " l; set -- install "${p:-31402}" "${l:-8}";;
+    2) set -- status;;
+    3) read -rp "确认卸载恢复？输入 y: " y; if [ "$y" = y ]; then set -- uninstall; else echo "已取消"; exit 0; fi;;
     *) exit 0;;
   esac
 fi
