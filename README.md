@@ -18,8 +18,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlim
 
 ## 一键安装（不进菜单）
 
+安装：端口 31402，上限 8（按需改数字）。整段复制下面一条命令运行：
+
 ```bash
-# 安装：端口 31402，上限 8（按需改数字）
 bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlimit.sh) install 31402 8
 ```
 
@@ -49,10 +50,10 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/inlimit/main/inlim
 
 ## 本地运行
 
-把 `inlimit.sh` 上传到服务器任意目录后：
+把 `inlimit.sh` 上传到服务器任意目录后（第一条是菜单版）：
 
 ```bash
-sudo bash inlimit.sh              # 菜单
+sudo bash inlimit.sh
 sudo bash inlimit.sh install 31402 8
 sudo bash inlimit.sh status
 sudo bash inlimit.sh uninstall
